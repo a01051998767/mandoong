@@ -270,14 +270,10 @@ const RECIPE = [
     <ul class="info">
       <li><span class="k">일시</span><span>2027년 1월 10일(일) 오후 3시</span></li>
       <li><span class="k">장소</span><span>서울 관악구 신림로3길 40, 건영3차아파트 7동 904호
-        <small><a href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%20%EA%B4%80%EC%95%85%EA%B5%AC%20%EC%8B%A0%EB%A6%BC%EB%A1%9C3%EA%B8%B8%2040" target="_blank" rel="noopener">지도 보기</a></small>
-        <small>주차가 어려워서, 버스나 지하철로 오시는 걸 추천드려요.</small></span></li>
-      <li><span class="k">신청 마감</span><span>2027년 1월 7일(목)
-        <small>신청한 양에 맞춰 장을 봐요.</small></span></li>
-      <li><span class="k">간식</span><span>다 빚고 나서 갓 찐 만두와 만둣국을 같이 먹어요
-        <small>기본비 3,000원에 들어 있어요.</small></span></li>
-      <li><span class="k">준비물</span><span>앞치마, 만두 담아 갈 통
-        <small>1봉(20개)에 약 2L 통이면 넉넉해요.</small></span></li>
+        <small><a href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%20%EA%B4%80%EC%95%85%EA%B5%AC%20%EC%8B%A0%EB%A6%BC%EB%A1%9C3%EA%B8%B8%2040" target="_blank" rel="noopener">지도 보기</a></small></span></li>
+      <li><span class="k">신청 마감</span><span>2027년 1월 7일(목)</span></li>
+      <li><span class="k">간식</span><span>다 빚고 나서 갓 찐 만두와 만둣국을 같이 먹어요</span></li>
+      <li><span class="k">준비물</span><span>앞치마, 만두 담아 갈 통</span></li>
       <li><span class="k">참가비 납부</span><span><span class="acct">토스뱅크 1002-3605-1961 <span class="nowrap">(예금주 이도연)</span></span>
         <small>신청하신 뒤 <b>1월 7일(목)까지</b> 보내 주세요.</small>
         <button type="button" class="copy-btn" data-copy="100236051961">계좌번호 복사</button></span></li>
@@ -286,7 +282,6 @@ const RECIPE = [
     <div class="vegan-badge">🌱 100% 비건 만두예요. 고기·달걀·젓갈이 들어가지 않아요.</div>
     <ul class="points">
       <li>신청은 봉 단위예요. 1봉에 만두 20개가 들어가요.</li>
-      <li>참가비 = 기본비 3,000원 + 재료비 8,000원 × 봉 수예요.</li>
       <li>만두소는 다 같이 만들고, 빚은 만두는 신청한 만큼 가져가요.</li>
     </ul>
     <a class="btn" id="goApply" href="#apply">참가 신청하러 가기</a>
@@ -296,10 +291,8 @@ const RECIPE = [
   <section class="card" id="schedule" aria-labelledby="h-schedule">
     <h2 id="h-schedule">전체 일정</h2>
     <ol class="timeline" id="timeline">
-      <li data-until="2027-01-07"><span class="when">1월 7일(목)까지</span><b>참가 신청 · 참가비 납부</b>
-        <small>이 날 밤까지 신청하고 고칠 수 있어요.</small></li>
-      <li data-until="2027-01-09"><span class="when">1월 9일(토)</span><b>장보기</b>
-        <small>신청된 봉 수에 맞춰 재료를 사요.</small></li>
+      <li data-until="2027-01-07"><span class="when">1월 7일(목)까지</span><b>참가 신청 · 참가비 납부</b></li>
+      <li data-until="2027-01-09"><span class="when">1월 9일(토)</span><b>장보기</b></li>
       <li data-until="2027-01-10"><span class="when">1월 10일(일) 오후 3시</span><b>만두 빚는 날 🥟</b>
         <ol class="dayflow">
           <li>15:00 모이기</li>
@@ -377,7 +370,6 @@ const RECIPE = [
       <p class="fee" id="doneFee"></p>
       <div class="pay-box"><b>참가비는 1월 7일(목)까지 보내 주세요</b><br><span class="acct">토스뱅크 1002-3605-1961 <span class="nowrap">(예금주 이도연)</span></span>
         <button type="button" class="copy-btn" data-copy="100236051961">계좌번호 복사</button></div>
-      <p class="hint">내용을 바꾸고 싶으면 같은 연락처로 다시 신청하면 돼요.</p>
       <button type="button" class="btn ghost" id="doneAgain">신청서 다시 쓰기</button>
     </div>
   </section>
@@ -415,8 +407,7 @@ const RECIPE = [
           <tr><td><b>합계</b></td><td class="num"><b>8,000원</b></td></tr>
         </tbody>
       </table>
-      <p style="margin-top:12px">여기에 <b>1인 기본비 <span id="baseFeeText"></span>원</b>이 더해져요. 기본비는 같이 먹는 찐만두·만둣국과 덧가루·지퍼백 같은 부재료 값이에요.</p>
-      <p class="soft-note">🛒 장은 <b>1월 9일</b>에 봐요. 채소 값이 날마다 달라서 금액이 조금 바뀔 수 있어요.</p>
+      <p style="margin-top:12px"><b>기본비 <span id="baseFeeText"></span>원</b>: 같이 먹는 찐만두·만둣국, 부재료</p>
     </details>
   </section>
 
@@ -431,7 +422,6 @@ const RECIPE = [
       <thead><tr><th>재료</th><th class="num">1봉 분량</th></tr></thead>
       <tbody id="recipeBody"></tbody>
     </table>
-    <p class="hint" style="margin-top:8px">김치는 젓갈 없이 담근 비건 김치를 써요.</p>
 
     <h3>만드는 순서</h3>
     <ol class="steps">
@@ -451,7 +441,6 @@ const RECIPE = [
       <thead><tr><th>재료</th><th class="num">필요한 양</th><th class="num">살 양</th></tr></thead>
       <tbody id="shopBody"></tbody>
     </table>
-    <p class="hint" style="margin-top:8px">‘필요한 양’은 1봉 분량 × 신청된 봉 수, ‘살 양’은 파는 단위로 올림한 값이에요. 신청이 들어올 때마다 바뀌어요.</p>
   </details>
 
   <footer>함께 빚는 비건 행복만두 · 문의 <a href="mailto:a01051998767@gmail.com">a01051998767@gmail.com</a></footer>
