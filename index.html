@@ -11,35 +11,57 @@
    금액·마감일을 바꾸면 Code.gs 맨 위 CONFIG도 똑같이 바꿔 주세요.
    ===================================================================== */
 const CONFIG = {
-  // Apps Script 웹앱 URL (README 3단계에서 복사한 주소). 비워 두면 가짜 데이터 모드로 동작해요.
+  // Apps Script 웹앱 URL. 비워 두면 가짜 데이터 모드로 동작해요.
   APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbwT_nfvT1PH-NMWxgSjH5u5kL2T4G4RlAdxD9IQFQJ11aG9l8Tc8WsYhNNHUrgYJaG0/exec",
 
   BASE_FEE: 3000,         // 1인 기본비 — 함께 먹는 만두·만둣국과 기타 부재료
-  PER_BAG: 8000,          // 1봉(만두 20개)당 재료비
+  PRICE: { plain: 7000, kimchi: 7000 },  // 1봉(20개)당 재료비 — 일반만두 / 김치만두
   PIECES_PER_BAG: 20,     // 1봉에 든 만두 개수
   DEADLINE: "2027-01-07"  // 신청 마감일 (이 날 밤 12시까지 신청 가능, 한국 시간)
 };
 
+const KINDS = [
+  { id: "plain",  name: "일반만두" },
+  { id: "kimchi", name: "김치만두" }
+];
+
 /* 레시피 — 만두 1봉(20개) 기준.
    label: 화면에 보이는 1봉 분량 / per: 장보기 계산용 숫자 / unit: per의 단위
    pack: 사는 최소 단위(이 단위로 올림) / home: 집에 있는 걸 써서 장보기에서 뺌 */
-const RECIPE = [
-  { group: "만두피·두부", name: "만두피",       label: "20장",    per: 20,   unit: "장", pack: 40 },
-  { group: "만두피·두부", name: "두부",         label: "1/2모",   per: 0.5,  unit: "모", pack: 1 },
-  { group: "만두피·두부", name: "비건 김치",    label: "200g",    per: 200,  unit: "g",  pack: 1000 },
-  { group: "채소",        name: "숙주",         label: "100g",    per: 100,  unit: "g",  pack: 300 },
-  { group: "채소",        name: "부추",         label: "1/5단",   per: 0.2,  unit: "단", pack: 1 },
-  { group: "채소",        name: "생표고",       label: "2개(40g)", per: 40,  unit: "g",  pack: 200 },
-  { group: "채소",        name: "양파",         label: "1/4개",   per: 0.25, unit: "개", pack: 1 },
-  { group: "채소",        name: "대파",         label: "1/10단",  per: 0.1,  unit: "단", pack: 1 },
-  { group: "채소",        name: "깐마늘",       label: "10g",     per: 10,   unit: "g",  pack: 500 },
-  { group: "채소",        name: "생강",         label: "3g",      per: 3,    unit: "g",  pack: 100 },
-  { group: "양념·가루",   name: "당면",         label: "30g",     per: 30,   unit: "g",  pack: 500 },
-  { group: "양념·가루",   name: "감자전분",     label: "1큰술",   per: 10,   unit: "g",  pack: 500 },
-  { group: "양념·가루",   name: "진간장",       label: "1큰술",   per: 15,   unit: "ml", pack: 500 },
-  { group: "양념·가루",   name: "참기름",       label: "1큰술",   per: 15,   unit: "ml", pack: 300 },
-  { group: "양념·가루",   name: "소금·후추",    label: "조금",    per: 0,    unit: "g",  pack: 1, home: true }
-];
+const RECIPE = {
+  plain: [
+    { group: "만두피·김치", name: "만두피",    label: "20장",      per: 20,   unit: "장", pack: 40 },
+    { group: "채소·버섯",   name: "생표고",    label: "3개(60g)",  per: 60,   unit: "g",  pack: 200 },
+    { group: "채소·버섯",   name: "느타리",    label: "100g",      per: 100,  unit: "g",  pack: 400 },
+    { group: "채소·버섯",   name: "애호박",    label: "1/3개",     per: 1/3,  unit: "개", pack: 1 },
+    { group: "채소·버섯",   name: "양배추",    label: "150g",      per: 150,  unit: "g",  pack: 1000 },
+    { group: "채소·버섯",   name: "숙주",      label: "100g",      per: 100,  unit: "g",  pack: 300 },
+    { group: "채소·버섯",   name: "부추",      label: "1/5단",     per: 0.2,  unit: "단", pack: 1 },
+    { group: "채소·버섯",   name: "양파",      label: "1/4개",     per: 0.25, unit: "개", pack: 1 },
+    { group: "채소·버섯",   name: "대파",      label: "1/10단",    per: 0.1,  unit: "단", pack: 1 },
+    { group: "채소·버섯",   name: "깐마늘",    label: "10g",       per: 10,   unit: "g",  pack: 500 },
+    { group: "채소·버섯",   name: "생강",      label: "3g",        per: 3,    unit: "g",  pack: 100 },
+    { group: "양념·가루",   name: "당면",      label: "40g",       per: 40,   unit: "g",  pack: 500 },
+    { group: "양념·가루",   name: "감자전분",  label: "1큰술",     per: 10,   unit: "g",  pack: 500 },
+    { group: "양념·가루",   name: "진간장",    label: "1큰술",     per: 15,   unit: "ml", pack: 500 },
+    { group: "양념·가루",   name: "참기름",    label: "1큰술",     per: 15,   unit: "ml", pack: 300 },
+    { group: "양념·가루",   name: "소금·후추", label: "조금",      per: 0,    unit: "g",  pack: 1, home: true }
+  ],
+  kimchi: [
+    { group: "만두피·김치", name: "만두피",    label: "20장",      per: 20,   unit: "장", pack: 40 },
+    { group: "만두피·김치", name: "비건 김치", label: "250g",      per: 250,  unit: "g",  pack: 1000 },
+    { group: "채소·버섯",   name: "느타리",    label: "80g",       per: 80,   unit: "g",  pack: 400 },
+    { group: "채소·버섯",   name: "숙주",      label: "100g",      per: 100,  unit: "g",  pack: 300 },
+    { group: "채소·버섯",   name: "부추",      label: "1/5단",     per: 0.2,  unit: "단", pack: 1 },
+    { group: "채소·버섯",   name: "양파",      label: "1/4개",     per: 0.25, unit: "개", pack: 1 },
+    { group: "채소·버섯",   name: "대파",      label: "1/10단",    per: 0.1,  unit: "단", pack: 1 },
+    { group: "채소·버섯",   name: "깐마늘",    label: "10g",       per: 10,   unit: "g",  pack: 500 },
+    { group: "양념·가루",   name: "당면",      label: "40g",       per: 40,   unit: "g",  pack: 500 },
+    { group: "양념·가루",   name: "감자전분",  label: "1큰술",     per: 10,   unit: "g",  pack: 500 },
+    { group: "양념·가루",   name: "진간장",    label: "1/2큰술",   per: 8,    unit: "ml", pack: 500 },
+    { group: "양념·가루",   name: "참기름",    label: "1큰술",     per: 15,   unit: "ml", pack: 300 }
+  ]
+};
 </script>
 <style>
   :root {
@@ -227,7 +249,6 @@ const RECIPE = [
   .plinks { display: block; font-size: 15px; color: var(--muted); margin-top: 4px; line-height: 2.1; }
   .plinks a { display: inline-block; padding: 0 9px; margin: 0 2px 4px 0; border: 1px solid #bfdcb6; border-radius: 999px;
     background: var(--green-soft); text-decoration: none; font-weight: 600; white-space: nowrap; }
-  .soft-note { background: #fff8e1; border: 1px solid #f0dc9a; border-radius: 12px; padding: 12px 14px; font-size: 16px; }
   .nowrap { white-space: nowrap; }
   .acct { font-weight: 700; }
   .copy-btn {
@@ -237,16 +258,6 @@ const RECIPE = [
   .pay-box { background: #fff; border: 1px solid #bfdcb6; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
   .pay-box .copy-btn { margin-left: auto; margin-right: auto; }
 
-  .calc-result {
-    background: var(--green-soft); border-radius: 12px; padding: 16px; margin: 16px 0 8px;
-    text-align: center; font-size: 18px;
-  }
-  .calc-result b { display: block; font-size: 30px; color: var(--red); font-variant-numeric: tabular-nums; }
-  .fee-table { font-size: 16px; }
-  .fee-table small { white-space: nowrap; }
-  .fee-table td { padding-left: 2px; padding-right: 2px; }
-  .fee-table tr.me td { background: var(--green-soft); font-weight: 700; }
-  .fee-table-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
   footer { text-align: center; color: var(--muted); font-size: 15px; margin-top: 28px; }
 </style>
 </head>
@@ -281,7 +292,7 @@ const RECIPE = [
     </ul>
     <div class="vegan-badge">🌱 100% 비건 만두예요. 고기·달걀·젓갈이 들어가지 않아요.</div>
     <ul class="points">
-      <li>신청은 봉 단위예요. 1봉에 만두 20개가 들어가요.</li>
+      <li>일반만두·김치만두 두 가지를 빚어요. 종류별로 봉 단위로 신청해요. 1봉에 20개예요.</li>
       <li>만두소는 다 같이 만들고, 빚은 만두는 신청한 만큼 가져가요.</li>
     </ul>
     <a class="btn" id="goApply" href="#apply">참가 신청하러 가기</a>
@@ -329,18 +340,25 @@ const RECIPE = [
       <input type="tel" id="phone" inputmode="numeric" maxlength="13" placeholder="010-1234-5678" autocomplete="tel" aria-describedby="phoneErr">
       <p class="err" id="phoneErr" role="alert"></p>
 
-      <label class="field" for="bags">신청 봉 수 <span class="req">*</span></label>
+      <label class="field" for="plain">일반만두 <span class="opt">(1봉 = 20개)</span></label>
       <div class="stepper">
-        <button type="button" id="bagsMinus" aria-label="한 봉 줄이기">−</button>
-        <input type="number" id="bags" inputmode="numeric" min="1" step="1" value="1" aria-describedby="bagsErr">
+        <button type="button" id="plainMinus" aria-label="일반만두 한 봉 줄이기">−</button>
+        <input type="number" id="plain" inputmode="numeric" min="0" step="1" value="0" aria-label="일반만두 봉 수">
         <span class="unit">봉</span>
-        <button type="button" id="bagsPlus" aria-label="한 봉 늘리기">+</button>
+        <button type="button" id="plainPlus" aria-label="일반만두 한 봉 늘리기">+</button>
       </div>
-      <p class="hint" id="bagsPcs" style="margin:6px 0 0"></p>
+
+      <label class="field" for="kimchi">김치만두 <span class="opt">(1봉 = 20개)</span></label>
+      <div class="stepper">
+        <button type="button" id="kimchiMinus" aria-label="김치만두 한 봉 줄이기">−</button>
+        <input type="number" id="kimchi" inputmode="numeric" min="0" step="1" value="0" aria-label="김치만두 봉 수">
+        <span class="unit">봉</span>
+        <button type="button" id="kimchiPlus" aria-label="김치만두 한 봉 늘리기">+</button>
+      </div>
       <p class="err" id="bagsErr" role="alert"></p>
 
       <label class="field" for="message">하고 싶은 말 <span class="opt">(선택)</span></label>
-      <input type="text" id="message" maxlength="100" placeholder="예: 김치 빼고 두부만두로 받고 싶어요">
+      <input type="text" id="message" maxlength="100">
 
       <label class="consent" for="consent">
         <input type="checkbox" id="consent">
@@ -349,7 +367,7 @@ const RECIPE = [
       </label>
       <p class="err" id="consentErr" role="alert"></p>
 
-      <div class="fee-live">예상 참가비: <b id="feeLive">0원</b><small style="display:block;font-size:15px;color:var(--muted)">기본비 3,000원 + 재료비 8,000원 × 봉 수</small></div>
+      <div class="fee-live">예상 참가비: <b id="feeLive">0원</b><small id="feeLiveWhy" style="display:block;font-size:15px;color:var(--muted)"></small></div>
 
       <button type="submit" class="btn" id="submitBtn">신청하기</button>
       <p class="form-error hidden" id="formError" role="alert"></p>
@@ -374,66 +392,66 @@ const RECIPE = [
     </div>
   </section>
 
-  <!-- ④ 참가비 모의계산기 -->
+  <!-- ④ 참가비 -->
   <section class="card" id="fee" aria-labelledby="h-calc">
-    <h2 id="h-calc">참가비 계산기 <span class="opt">(1봉 = 20개)</span></h2>
-    <div class="stepper">
-      <button type="button" id="calcMinus" aria-label="한 봉 줄이기">−</button>
-      <input type="number" id="calcBags" inputmode="numeric" min="1" step="1" value="1" aria-label="봉 수">
-      <span class="unit">봉</span>
-      <button type="button" id="calcPlus" aria-label="한 봉 늘리기">+</button>
-    </div>
-    <div class="calc-result" aria-live="polite">
-      <span id="calcFormula"></span>
-      <b id="calcTotal"></b>
-    </div>
+    <h2 id="h-calc">참가비</h2>
+    <table>
+      <tbody>
+        <tr><td>기본비 <small>같이 먹는 찐만두·만둣국, 부재료</small></td><td class="num" id="feeBase"></td></tr>
+        <tr><td>일반만두 1봉 <small>20개 재료비</small></td><td class="num" id="feePlain"></td></tr>
+        <tr><td>김치만두 1봉 <small>20개 재료비</small></td><td class="num" id="feeKimchi"></td></tr>
+      </tbody>
+    </table>
+    <p class="hint" style="margin-top:8px">예) 일반 1봉 + 김치 1봉 = <span id="feeExample"></span></p>
 
-    <h3>1~10봉 참가비</h3>
-    <div class="fee-table-wrap">
-      <table class="fee-table"><tbody id="feeTableA"></tbody></table>
-      <table class="fee-table"><tbody id="feeTableB"></tbody></table>
-    </div>
-
-    <details style="margin-top:16px">
-      <summary><span>재료비 산정 근거 (1봉 <span id="perBagText"></span>원)</span></summary>
+    <details style="margin-top:8px">
+      <summary>재료비 산정 근거</summary>
+      <h3 style="margin-top:0">일반만두 1봉</h3>
       <table>
         <tbody>
-          <tr><td>만두피 20장<small>40장 약 4,000원</small><span class="plinks">가격 보기 <a href="https://search.shopping.naver.com/search/all?query=%EB%A7%8C%EB%91%90%ED%94%BC%20%EB%8C%80" target="_blank" rel="noopener">만두피</a></span></td><td class="num">2,000원</td></tr>
-          <tr><td>비건 김치 200g<small>1kg 약 8,000원</small><span class="plinks">가격 보기 <a href="https://search.shopping.naver.com/search/all?query=%EB%B9%84%EA%B1%B4%20%EA%B9%80%EC%B9%98%201kg" target="_blank" rel="noopener">비건 김치</a></span></td><td class="num">1,600원</td></tr>
-          <tr><td>두부 1/2모<span class="plinks">가격 보기 <a href="https://search.shopping.naver.com/search/all?query=%EA%B5%AD%EC%82%B0%EC%BD%A9%20%EB%91%90%EB%B6%80" target="_blank" rel="noopener">두부</a></span></td><td class="num">1,000원</td></tr>
-          <tr><td>숙주·부추·당면<span class="plinks">가격 보기 <a href="https://search.shopping.naver.com/search/all?query=%EC%88%99%EC%A3%BC%EB%82%98%EB%AC%BC" target="_blank" rel="noopener">숙주</a> <a href="https://search.shopping.naver.com/search/all?query=%EB%B6%80%EC%B6%94%201%EB%8B%A8" target="_blank" rel="noopener">부추</a> <a href="https://search.shopping.naver.com/search/all?query=%EB%8B%B9%EB%A9%B4%20500g" target="_blank" rel="noopener">당면</a></span></td><td class="num">1,300원</td></tr>
-          <tr><td>표고·양파·대파·마늘·생강<span class="plinks">가격 보기 <a href="https://search.shopping.naver.com/search/all?query=%EC%83%9D%ED%91%9C%EA%B3%A0%EB%B2%84%EC%84%AF" target="_blank" rel="noopener">생표고</a> <a href="https://search.shopping.naver.com/search/all?query=%EC%96%91%ED%8C%8C" target="_blank" rel="noopener">양파</a> <a href="https://search.shopping.naver.com/search/all?query=%EB%8C%80%ED%8C%8C%201%EB%8B%A8" target="_blank" rel="noopener">대파</a> <a href="https://search.shopping.naver.com/search/all?query=%EA%B5%AD%EC%82%B0%20%EA%B9%90%EB%A7%88%EB%8A%98" target="_blank" rel="noopener">깐마늘</a> <a href="https://search.shopping.naver.com/search/all?query=%EA%B5%AD%EC%82%B0%20%EC%83%9D%EA%B0%95" target="_blank" rel="noopener">생강</a></span></td><td class="num">1,300원</td></tr>
-          <tr><td>간장·참기름·전분<span class="plinks">가격 보기 <a href="https://search.shopping.naver.com/search/all?query=%EC%A7%84%EA%B0%84%EC%9E%A5" target="_blank" rel="noopener">진간장</a> <a href="https://search.shopping.naver.com/search/all?query=%EC%B0%B8%EA%B8%B0%EB%A6%84" target="_blank" rel="noopener">참기름</a> <a href="https://search.shopping.naver.com/search/all?query=%EA%B0%90%EC%9E%90%EC%A0%84%EB%B6%84" target="_blank" rel="noopener">감자전분</a></span></td><td class="num">800원</td></tr>
-          <tr><td><b>합계</b></td><td class="num"><b>8,000원</b></td></tr>
+          <tr><td>만두피 20장<span class="plinks">가격 보기 <a href="https://search.shopping.naver.com/search/all?query=%EB%A7%8C%EB%91%90%ED%94%BC%20%EB%8C%80" target="_blank" rel="noopener">만두피</a></span></td><td class="num">2,000원</td></tr>
+          <tr><td>표고·느타리<span class="plinks">가격 보기 <a href="https://search.shopping.naver.com/search/all?query=%EC%83%9D%ED%91%9C%EA%B3%A0%EB%B2%84%EC%84%AF" target="_blank" rel="noopener">생표고</a> <a href="https://search.shopping.naver.com/search/all?query=%EB%8A%90%ED%83%80%EB%A6%AC%EB%B2%84%EC%84%AF" target="_blank" rel="noopener">느타리</a></span></td><td class="num">2,000원</td></tr>
+          <tr><td>애호박·양배추·숙주<span class="plinks">가격 보기 <a href="https://search.shopping.naver.com/search/all?query=%EC%95%A0%ED%98%B8%EB%B0%95" target="_blank" rel="noopener">애호박</a> <a href="https://search.shopping.naver.com/search/all?query=%EC%96%91%EB%B0%B0%EC%B6%94" target="_blank" rel="noopener">양배추</a> <a href="https://search.shopping.naver.com/search/all?query=%EC%88%99%EC%A3%BC%EB%82%98%EB%AC%BC" target="_blank" rel="noopener">숙주</a></span></td><td class="num">1,300원</td></tr>
+          <tr><td>당면·부추·양파·대파·마늘·생강</td><td class="num">1,200원</td></tr>
+          <tr><td>간장·참기름·전분</td><td class="num">500원</td></tr>
+          <tr><td><b>합계</b></td><td class="num"><b>7,000원</b></td></tr>
         </tbody>
       </table>
-      <p style="margin-top:12px"><b>기본비 <span id="baseFeeText"></span>원</b>: 같이 먹는 찐만두·만둣국, 부재료</p>
+      <h3>김치만두 1봉</h3>
+      <table>
+        <tbody>
+          <tr><td>만두피 20장</td><td class="num">2,000원</td></tr>
+          <tr><td>비건 김치 250g<span class="plinks">가격 보기 <a href="https://search.shopping.naver.com/search/all?query=%EB%B9%84%EA%B1%B4%20%EA%B9%80%EC%B9%98" target="_blank" rel="noopener">비건 김치</a></span></td><td class="num">2,500원</td></tr>
+          <tr><td>느타리·숙주</td><td class="num">900원</td></tr>
+          <tr><td>당면·부추·양파·대파·마늘</td><td class="num">1,100원</td></tr>
+          <tr><td>간장·참기름·전분</td><td class="num">500원</td></tr>
+          <tr><td><b>합계</b></td><td class="num"><b>7,000원</b></td></tr>
+        </tbody>
+      </table>
     </details>
   </section>
 
   <!-- ⑤ 레시피 -->
   <details class="card" id="recipe">
-    <summary>비건 김치만두 레시피</summary>
+    <summary>비건 만두 레시피</summary>
 
-    <p>고기 대신 <b>두부·표고·숙주</b>로 속을 채우고, 김치로 맛을 내요.</p>
+    <h3 style="margin-top:0">일반만두 (1봉 = 20개)</h3>
+    <table><tbody id="recipePlain"></tbody></table>
 
-    <h3>재료 (1봉 = 만두 20개 기준)</h3>
-    <table>
-      <thead><tr><th>재료</th><th class="num">1봉 분량</th></tr></thead>
-      <tbody id="recipeBody"></tbody>
-    </table>
+    <h3>김치만두 (1봉 = 20개)</h3>
+    <table><tbody id="recipeKimchi"></tbody></table>
 
     <h3>만드는 순서</h3>
     <ol class="steps">
-      <li><b>재료 손질</b> — 두부는 면보로 물기를 꽉 짜서 으깨요. 김치는 잘게 다져 물기를 짜요. 당면은 삶아서, 숙주는 데쳐서 물기를 짜고 잘게 썰어요. 부추·표고·양파·대파는 잘게 다지고, 마늘·생강은 곱게 다져요.</li>
-      <li><b>만두소 섞기</b> — 모든 재료에 간장·참기름·전분을 넣고 섞어요. 소금·후추로 간을 맞춰요. 물기가 많으면 전분을 조금 더 넣어요.</li>
-      <li><b>빚기</b> — 만두피 가장자리에 물을 바르고 소를 1큰술 반(약 30g) 올려 반으로 접어 꾹 눌러 붙여요. 양 끝을 모아 붙이면 둥근 모양이 돼요.</li>
+      <li><b>재료 손질</b> — 버섯·애호박·양배추·양파·대파·부추는 잘게 다져요. 애호박·양배추는 소금에 10분 절여 물기를 꽉 짜요. 당면은 삶아서, 숙주는 데쳐서 물기를 짜고 잘게 썰어요. 김치는 다져서 물기를 짜요.</li>
+      <li><b>만두소 섞기</b> — 종류별로 재료를 모아 간장·참기름·전분을 넣고 섞어요. 소금·후추로 간을 맞추고, 질면 전분을 조금 더 넣어요.</li>
+      <li><b>빚기</b> — 만두피 가장자리에 물을 바르고 소를 1큰술 반(약 30g) 올려 반으로 접어 꾹 눌러 붙여요.</li>
       <li><b>찌기</b> — 김이 오른 찜기에 젖은 면보를 깔고 8~10분 쪄요.</li>
-      <li><b>가져가기</b> — 날만두는 서로 붙지 않게 덧가루를 뿌려 통에 담아요. 집에 가서 바로 쟁반에 펼쳐 얼린 뒤 봉지에 옮기면 돼요.</li>
+      <li><b>가져가기</b> — 날만두는 덧가루를 뿌려 통에 담고, 집에 가서 바로 펼쳐 얼려요.</li>
     </ol>
   </details>
 
-  <!-- ⑥ 장보기 목록 (신청된 총 봉 수 기준) -->
+  <!-- ⑥ 장보기 목록 (신청된 봉 수 기준) -->
   <details class="card" id="shopDetails" open>
     <summary>장보기 목록</summary>
     <p id="shopIntro"></p>
@@ -455,11 +473,16 @@ const RECIPE = [
 
   /* ---------- 공통 계산 ---------- */
   function won(n) { return Number(n).toLocaleString("ko-KR") + "원"; }
-  function fee(bags) { return CONFIG.BASE_FEE + CONFIG.PER_BAG * bags; }
+  function fee(o) { return CONFIG.BASE_FEE + CONFIG.PRICE.plain * o.plain + CONFIG.PRICE.kimchi * o.kimchi; }
   function pcs(bags) { return (bags * CONFIG.PIECES_PER_BAG) + "개"; }
   function toBags(v) {
     var n = parseInt(String(v).replace(/[^\d]/g, ""), 10);
-    return isNaN(n) || n < 1 ? 1 : n;
+    return isNaN(n) || n < 0 ? 0 : n;
+  }
+  function desc(o) {
+    return KINDS.filter(function (k) { return o[k.id] > 0; }).map(function (k) {
+      return k.name + " " + o[k.id] + "봉";
+    }).join(" · ");
   }
   // 주소 뒤에 ?today=2027-01-08 을 붙이면 그 날짜인 것처럼 미리 볼 수 있어요.
   var NOW = params.get("today") ? new Date(params.get("today") + "T12:00:00+09:00") : new Date();
@@ -472,20 +495,24 @@ const RECIPE = [
   }
 
   /* ---------- 서버 통신 (또는 가짜 데이터) ---------- */
-  var MOCK_KEY = "mandu-mock-v1";
+  var MOCK_KEY = "mandu-mock-v2";
   function mockLoad() {
     try {
       var saved = JSON.parse(localStorage.getItem(MOCK_KEY));
       if (Array.isArray(saved)) return saved;
     } catch (e) {}
     return [
-      { phone: "01000000001", bags: 2 }, { phone: "01000000002", bags: 1 },
-      { phone: "01000000003", bags: 3 }, { phone: "01000000004", bags: 2 }
+      { phone: "01000000001", plain: 2, kimchi: 1 }, { phone: "01000000002", plain: 1, kimchi: 0 },
+      { phone: "01000000003", plain: 0, kimchi: 2 }
     ];
   }
   function mockSave(rows) { try { localStorage.setItem(MOCK_KEY, JSON.stringify(rows)); } catch (e) {} }
   function mockSummary(rows) {
-    return { count: rows.length, bags: rows.reduce(function (s, r) { return s + r.bags; }, 0) };
+    return {
+      count: rows.length,
+      plain: rows.reduce(function (s, r) { return s + r.plain; }, 0),
+      kimchi: rows.reduce(function (s, r) { return s + r.kimchi; }, 0)
+    };
   }
   function delay(ms, value) { return new Promise(function (res) { setTimeout(function () { res(value); }, ms); }); }
 
@@ -496,7 +523,8 @@ const RECIPE = [
       if (isClosed()) return delay(700, { ok: false, status: "closed" });
       var found = rows.filter(function (r) { return r.phone === digits; })[0];
       if (found && !p.update) return delay(700, { ok: false, status: "duplicate" });
-      if (found) found.bags = p.bags; else rows.push({ phone: digits, bags: p.bags });
+      if (found) { found.plain = p.plain; found.kimchi = p.kimchi; }
+      else rows.push({ phone: digits, plain: p.plain, kimchi: p.kimchi });
       mockSave(rows);
       return delay(700, Object.assign({ ok: true, status: found ? "updated" : "created" }, mockSummary(rows)));
     }
@@ -516,17 +544,17 @@ const RECIPE = [
   };
 
   /* ---------- ② 현황 ---------- */
-  var totalBags = 0;
+  var total = { plain: 0, kimchi: 0 };
   function renderStatus(s) {
-    totalBags = s.bags;
-    $("statusBig").innerHTML = "현재 <b>" + s.count + "</b>명이<br>총 <b>" + s.bags + "</b>봉을 신청했어요";
-    $("statusSub").textContent = "만두 " + pcs(s.bags);
+    total = { plain: s.plain, kimchi: s.kimchi };
+    $("statusBig").innerHTML = "현재 <b>" + s.count + "</b>명이<br>총 <b>" + (s.plain + s.kimchi) + "</b>봉을 신청했어요";
+    $("statusSub").textContent = "일반만두 " + s.plain + "봉 · 김치만두 " + s.kimchi + "봉 (만두 " + pcs(s.plain + s.kimchi) + ")";
     $("statusRetry").classList.add("hidden");
     renderShopping();
   }
   function loadStatus() {
     return api.summary().then(function (s) {
-      if (!s || s.ok === false || typeof s.bags !== "number") throw new Error("bad response");
+      if (!s || s.ok === false || typeof s.plain !== "number" || typeof s.kimchi !== "number") throw new Error("bad response");
       renderStatus(s);
     }).catch(function () {
       $("statusBig").textContent = "현황을 불러오지 못했어요";
@@ -548,61 +576,58 @@ const RECIPE = [
     $("formClosed").classList.remove("hidden");
   }
 
-  /* ---------- 레시피·장보기 ---------- */
-  $("recipeBody").innerHTML = RECIPE.map(function (r) {
-    return "<tr><td>" + r.name + "</td><td class='num'>" + r.label + "</td></tr>";
-  }).join("");
+  /* ---------- 참가비·레시피·장보기 ---------- */
+  $("feeBase").textContent = won(CONFIG.BASE_FEE);
+  $("feePlain").textContent = won(CONFIG.PRICE.plain);
+  $("feeKimchi").textContent = won(CONFIG.PRICE.kimchi);
+  $("feeExample").textContent = won(fee({ plain: 1, kimchi: 1 }));
+
+  function recipeRows(list) {
+    return list.map(function (r) { return "<tr><td>" + r.name + "</td><td class='num'>" + r.label + "</td></tr>"; }).join("");
+  }
+  $("recipePlain").innerHTML = recipeRows(RECIPE.plain);
+  $("recipeKimchi").innerHTML = recipeRows(RECIPE.kimchi);
 
   function renderShopping() {
-    var n = totalBags, lastGroup = "";
+    var n = total.plain + total.kimchi;
     $("shopIntro").textContent = n > 0
-      ? "지금까지 신청된 총 " + n + "봉(만두 " + pcs(n) + ")을 빚으려면 이만큼 사야 해요."
-      : "아직 신청이 없어요. 신청이 들어오면 자동으로 계산돼요.";
-    $("shopBody").innerHTML = RECIPE.filter(function (r) { return !r.home; }).map(function (r) {
-      var need = r.per * n;
-      var buy = Math.ceil(Math.round(need / r.pack * 1e6) / 1e6) * r.pack;
+      ? "일반만두 " + total.plain + "봉 · 김치만두 " + total.kimchi + "봉 기준이에요."
+      : "아직 신청이 없어요.";
+    // 두 레시피를 재료별로 합쳐요.
+    var order = ["만두피·김치", "채소·버섯", "양념·가루"], items = [], byName = {};
+    KINDS.forEach(function (k) {
+      RECIPE[k.id].forEach(function (r) {
+        if (r.home) return;
+        if (!byName[r.name]) { byName[r.name] = { group: r.group, name: r.name, unit: r.unit, pack: r.pack, need: 0 }; items.push(byName[r.name]); }
+        byName[r.name].need += r.per * total[k.id];
+      });
+    });
+    items.sort(function (a, b) { return order.indexOf(a.group) - order.indexOf(b.group); });
+    var lastGroup = "";
+    $("shopBody").innerHTML = items.map(function (r) {
+      var buy = Math.ceil(Math.round(r.need / r.pack * 1e6) / 1e6) * r.pack;
       var head = r.group !== lastGroup ? "<tr class='grp'><td colspan='3'>" + r.group + "</td></tr>" : "";
       lastGroup = r.group;
-      return head + "<tr><td>" + r.name + "</td><td class='num'>" + fmtQty(need, r.unit) +
+      return head + "<tr><td>" + r.name + "</td><td class='num'>" + fmtQty(r.need, r.unit) +
         "</td><td class='num'><b>" + fmtQty(buy, r.unit) + "</b></td></tr>";
     }).join("");
   }
 
-  /* ---------- ④ 계산기 ---------- */
-  function renderCalc() {
-    var n = toBags($("calcBags").value);
-    $("calcFormula").textContent = "기본비 " + won(CONFIG.BASE_FEE) + " + 재료비 " + won(CONFIG.PER_BAG) + " × " + n + "봉(" + pcs(n) + ") =";
-    $("calcTotal").textContent = "총 " + won(fee(n));
-    var rows = [];
-    for (var i = 1; i <= 10; i++) {
-      rows.push("<tr" + (i === n ? " class='me'" : "") + "><td>" + i + "봉<small>" + pcs(i) + "</small></td><td class='num'>" + won(fee(i)) + "</td></tr>");
-    }
-    $("feeTableA").innerHTML = rows.slice(0, 5).join("");
-    $("feeTableB").innerHTML = rows.slice(5).join("");
-  }
-  $("perBagText").textContent = CONFIG.PER_BAG.toLocaleString("ko-KR");
-  $("baseFeeText").textContent = CONFIG.BASE_FEE.toLocaleString("ko-KR");
-
   /* ---------- 봉 수 입력 (+/− 버튼) ---------- */
-  function bindStepper(input, minus, plus, onChange) {
-    function set(n) { input.value = n; onChange(n); }
-    minus.addEventListener("click", function () { set(Math.max(1, toBags(input.value) - 1)); });
-    plus.addEventListener("click", function () { set(toBags(input.value) + 1); });
-    input.addEventListener("input", function () { if (input.value !== "") onChange(toBags(input.value)); });
-    input.addEventListener("blur", function () { set(toBags(input.value)); });
-  }
+  function picked() { return { plain: toBags($("plain").value), kimchi: toBags($("kimchi").value) }; }
   function renderFeeLive() {
-    var n = toBags($("bags").value);
-    $("feeLive").textContent = won(fee(n));
-    $("bagsPcs").textContent = "만두 " + pcs(n) + " (1봉 = " + pcs(1) + ")";
+    var o = picked(), n = o.plain + o.kimchi;
+    $("feeLive").textContent = won(n ? fee(o) : 0);
+    $("feeLiveWhy").textContent = n ? desc(o) + " (만두 " + pcs(n) + ")" : "만두를 1봉 이상 골라 주세요";
   }
-  // 신청서 봉 수 → 계산기에 자동 반영
-  bindStepper($("bags"), $("bagsMinus"), $("bagsPlus"), function (n) {
-    renderFeeLive();
-    $("calcBags").value = n;
-    renderCalc();
+  KINDS.forEach(function (k) {
+    var input = $(k.id);
+    function set(n) { input.value = n; renderFeeLive(); }
+    $(k.id + "Minus").addEventListener("click", function () { set(Math.max(0, toBags(input.value) - 1)); });
+    $(k.id + "Plus").addEventListener("click", function () { set(toBags(input.value) + 1); });
+    input.addEventListener("input", renderFeeLive);
+    input.addEventListener("blur", function () { set(toBags(input.value)); });
   });
-  bindStepper($("calcBags"), $("calcMinus"), $("calcPlus"), renderCalc);
 
   /* ---------- ③ 신청서 ---------- */
   var PHONE_RE = /^01[016789]-\d{3,4}-\d{4}$/;
@@ -621,18 +646,18 @@ const RECIPE = [
     return !msg;
   }
   function validate() {
-    var name = $("name").value.trim(), phone = $("phone").value.trim(), raw = $("bags").value.trim();
+    var name = $("name").value.trim(), phone = $("phone").value.trim(), o = picked();
     var ok = [
       setErr("name", "nameErr", name ? "" : "이름이나 활동명을 적어 주세요."),
       setErr("phone", "phoneErr", PHONE_RE.test(phone) ? "" : "휴대폰 번호를 확인해 주세요. (예: 010-1234-5678)"),
-      setErr("bags", "bagsErr", /^\d+$/.test(raw) && parseInt(raw, 10) >= 1 ? "" : "1봉 이상, 숫자로 적어 주세요."),
+      setErr("plain", "bagsErr", o.plain + o.kimchi >= 1 ? "" : "일반만두나 김치만두를 1봉 이상 골라 주세요."),
       setErr(null, "consentErr", $("consent").checked ? "" : "개인정보 수집에 동의해 주셔야 신청할 수 있어요.")
     ];
     if (ok.indexOf(false) >= 0) {
-      $(["name", "phone", "bags", "consent"][ok.indexOf(false)]).focus();
+      $(["name", "phone", "plain", "consent"][ok.indexOf(false)]).focus();
       return null;
     }
-    return { name: name, phone: phone, bags: parseInt(raw, 10), message: $("message").value.trim() };
+    return { name: name, phone: phone, plain: o.plain, kimchi: o.kimchi, message: $("message").value.trim() };
   }
 
   var submitting = false;   // 중복 제출 방지
@@ -660,11 +685,11 @@ const RECIPE = [
         $("dupBox").classList.add("hidden");
         $("form").classList.add("hidden");
         $("doneTitle").textContent = res.status === "updated" ? "신청 내용을 고쳤어요" : "신청이 완료됐어요";
-        $("doneDetail").textContent = payload.name + " 님, " + payload.bags + "봉(만두 " + pcs(payload.bags) + ")으로 접수했어요. 1월 10일에 봬요.";
-        $("doneFee").textContent = "예상 참가비 " + won(fee(payload.bags));
+        $("doneDetail").textContent = payload.name + " 님, " + desc(payload) + "으로 접수했어요. 1월 10일에 봬요.";
+        $("doneFee").textContent = "예상 참가비 " + won(fee(payload));
         $("doneBox").classList.remove("hidden");
         $("doneBox").scrollIntoView({ block: "center" });
-        if (typeof res.bags === "number") renderStatus(res);
+        if (typeof res.plain === "number") renderStatus(res);
         loadStatus();
       } else if (res && res.status === "duplicate") {
         pending = payload;
@@ -729,7 +754,6 @@ const RECIPE = [
   /* ---------- 시작 ---------- */
   if (MOCK) $("mockBanner").classList.remove("hidden");
   renderFeeLive();
-  renderCalc();
   renderShopping();
   if (isClosed()) applyClosed();
   loadStatus();
